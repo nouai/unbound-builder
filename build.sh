@@ -3,17 +3,17 @@
 # Unbound build with HTTP/2 and QUIC
 # Target:
 #   Comfast CF-WR632AX
-#   OpenWrt 25.12.5
+#   OpenWrt 25.12.6
 #   MediaTek Filogic
 #   AArch64 / musl
 #
 # Components:
-#   OpenSSL 3.5.7
+#   OpenSSL 3.5.9
 #   nghttp2 1.70.0
-#   nghttp3 1.11.0
+#   nghttp3 1.19.0
 #   ngtcp2 1.15.0
-#   expat 2.8.2
-#   Unbound 1.25.2
+#   expat 2.8.4
+#   Unbound 1.26.2
 #
 # Result:
 #   Fully statically linked Unbound executable
@@ -38,11 +38,13 @@ apt install -y  build-essential wget pkg-config zstd
 BUILD="/workspace/openwrt-build"
 STATIC="/workspace/openwrt-static"
 
-SDK_NAME="openwrt-sdk-25.12.5-mediatek-filogic_gcc-14.3.0_musl.Linux-x86_64"
+SDK_VERSION="25.12.6"
+GCC_VERSION="14.3.0_musl"
+SDK_NAME="openwrt-sdk-$SDK_VERSION-mediatek-filogic_gcc-$GCC_VERSION.Linux-x86_64"
 SDK="$BUILD/$SDK_NAME"
 
 export STAGING_DIR="$SDK/staging_dir"
-export TOOLCHAIN="$STAGING_DIR/toolchain-aarch64_cortex-a53_gcc-14.3.0_musl"
+export TOOLCHAIN="$STAGING_DIR/toolchain-aarch64_cortex-a53_gcc-$GCC_VERSION"
 export TARGET="$TOOLCHAIN/bin/aarch64-openwrt-linux-musl"
 
 export OPENSSL_PREFIX="$STATIC"
@@ -67,12 +69,12 @@ export PATH="$TOOLCHAIN/bin:$PATH"
 # Versions
 ###############################################################################
 
-OPENSSL_VERSION="3.5.7"
+OPENSSL_VERSION="3.5.9"
 NGHTTP2_VERSION="1.70.0"
-NGHTTP3_VERSION="1.11.0"
+NGHTTP3_VERSION="1.19.0"
 NGTCP2_VERSION="1.15.0"
-EXPAT_VERSION="2.8.2"
-UNBOUND_VERSION="1.25.2"
+EXPAT_VERSION="2.8.4"
+UNBOUND_VERSION="1.26.2"
 
 ###############################################################################
 # Prepare build directory
@@ -94,7 +96,7 @@ if [ ! -d "$SDK" ]; then
 
     if [ ! -f "$SDK_NAME.tar.zst" ]; then
         wget \
-            "https://downloads.openwrt.org/releases/25.12.5/targets/mediatek/filogic/$SDK_NAME.tar.zst"
+            "https://downloads.openwrt.org/releases/$SDK_VERSION/targets/mediatek/filogic/$SDK_NAME.tar.zst"
     fi
 
     tar --use-compress-program=unzstd \
@@ -398,7 +400,7 @@ cd "$BUILD"
 
 if [ ! -f "expat-$EXPAT_VERSION.tar.gz" ]; then
     wget \
-        "https://github.com/libexpat/libexpat/releases/download/R_2_8_2/expat-$EXPAT_VERSION.tar.gz"
+        "https://github.com/libexpat/libexpat/releases/download/R_$(echo $EXPAT_VERSION | tr '.' '_')/expat-$EXPAT_VERSION.tar.gz"
 fi
 
 rm -rf "expat-$EXPAT_VERSION"
@@ -495,6 +497,9 @@ echo "============================================================"
 echo " Unbound $UNBOUND_VERSION"
 echo "============================================================"
 
+###############################################################################
+# Verify Unbound configuration
+###############################################################################
 cd "$BUILD"
 
 if [ ! -f "unbound-$UNBOUND_VERSION.tar.gz" ]; then
@@ -609,6 +614,22 @@ if grep -R -q \
     grep -R -n \
         'SSL_set_quic_early_data_enabled' \
         services daemon testcode 2>/dev/null || true
+fi
+
+###############################################################################
+# Verify DNS-over-QUIC (DoQ) support
+###############################################################################
+
+echo
+echo "============================================================"
+echo " Verify DNS-over-QUIC support"
+echo "============================================================"
+
+if [ -f config.log ]; then
+    grep -Ein 'ngtcp2|nghttp3|quic' config.log || \
+        echo "No QUIC-related entries found in config.log"
+else
+    echo "config.log not found in the current directory"
 fi
 
 ###############################################################################
