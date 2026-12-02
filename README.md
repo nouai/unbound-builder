@@ -5,7 +5,7 @@ Docker container for building Unbound with HTTP/2 and QUIC support for the Comfa
 **Target**
 
 * Comfast CF-WR632AX
-* OpenWrt 25.12.5
+* OpenWrt 25.12.6
 * MediaTek Filogic
 * AArch64 / musl
 
@@ -13,12 +13,12 @@ Docker container for building Unbound with HTTP/2 and QUIC support for the Comfa
 
 | Name    | Version |
 |---------|---------|
-| OpenSSL | 3.5.7   |
+| OpenSSL | 3.5.9   |
 | nghttp2 | 1.70.0  |
-| nghttp3 | 1.11.0  |
+| nghttp3 | 1.19.0  |
 | ngtcp2  | 1.15.0  |
-| expat   | 2.8.2   |
-| Unbound | 1.25.2  |
+| expat   | 2.8.4   |
+| Unbound | 1.26.2  |
 
 **Requirements**
 
@@ -33,6 +33,43 @@ Docker container for building Unbound with HTTP/2 and QUIC support for the Comfa
 * OpenSSL 3.5 provides the QUIC TLS API used by ngtcp2.
 
 **Steps**
+0. Check compatibility (on the router)
+```
+ssh root@192.168.1.1
+cat /etc/os-release | grep OPENWRT_RELEASE
+echo
+apk list --installed |
+  grep -Ei 'openssl3|nghttp2|nghttp3|ngtcp2|expat|unbound' |
+  grep 'lib' |
+  cut -d' ' -f1 |
+  awk -F'-' 'BEGIN { printf "%-12s %s\n", "LIB", "VERSION" }
+    {
+      ver = ($NF ~ /^r[0-9]+$/) ? $(NF-1) : $NF
+      printf "%-12s %s\n", $1, ver
+    }'
+exit
+```
+Example output:
+```
+OPENWRT_RELEASE="OpenWrt 25.12.6 r33311-981c978eff"
+
+LIB          VERSION
+libexpat     2.8.4
+libnghttp2   1.70.0
+libngtcp2    1.15.0
+libopenssl3  3.5.9
+libunbound   1.26.2
+```
+If the versions differ, replace them in _build.sh_ file as follows (_NGHTTP3_VERSION_ compiled statically, skip it):
+```
+SDK_VERSION="25.12.6"
+
+OPENSSL_VERSION="3.5.9"
+NGHTTP2_VERSION="1.70.0"
+NGTCP2_VERSION="1.15.0"
+EXPAT_VERSION="2.8.4"
+UNBOUND_VERSION="1.26.2"
+```
 1. Install [Docker](https://docs.docker.com/engine/install/debian) (if you want to build with it and it is not already installed)
 2. Install [git](https://git-scm.com/) (if not already installed)
 3. Install Unbound on OpenWrt (if not already installed)
@@ -62,9 +99,9 @@ chmod 777 output
     ./build.sh
     ```
 
-6. Copy `unbound-1.25.2-aarch64-static` to the target device (Comfast CF-RW632AX)
+6. Copy `unbound-1.26.2-aarch64-static` to the target device (Comfast CF-RW632AX)
 ```
-scp -O output/unbound-1.25.2-aarch64-static root@192.168.1.1:/tmp/unbound-doh
+scp -O output/unbound-1.26.2-aarch64-static root@192.168.1.1:/tmp/unbound-doh
 ```
 7. SSH to the target device
 ```
