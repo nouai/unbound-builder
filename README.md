@@ -101,9 +101,15 @@ chmod 777 output
     ```
 
 6. Copy `unbound-1.26.2-aarch64-static` to the target device (Comfast CF-RW632AX)
-```
-scp -O output/unbound-1.26.2-aarch64-static root@192.168.1.1:/tmp/unbound-doh
-```
+
+    6.A. If built with Docker
+    ```
+    scp -O output/unbound-1.26.2-aarch64-static root@192.168.1.1:/tmp/unbound-doh
+    ```
+    6.B. Otherwise
+    ```
+    scp -O /workspace/openwrt-build/unbound-1.26.2-aarch64-static root@192.168.1.1:/tmp/unbound-doh
+    ```
 7. SSH to the target device
 ```
 ssh root@192.168.1.1
