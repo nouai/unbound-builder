@@ -142,6 +142,7 @@ server:
     username: "unbound"
     chroot: ""
 
+    # IPv4 config covered (search for IPv6 if you need it)
     interface: 127.0.0.1
     #interface: 192.168.1.1  # LAN listener
     port: 5533
@@ -236,14 +237,14 @@ server:
     statistics-interval: 86400
     statistics-cumulative: yes
 
-    # RFC 9462 DDR: advertise local encrypted DNS
-    local-zone: "_dns.resolver.arpa." static
-    local-data: "_dns.resolver.arpa. 60 IN SVCB 1 openwrt.lan. alpn=h2 dohpath=/dns-query{?dns}"
+    # RFC 9462 DDR: advertise local encrypted DNS (if you use dnscrypt-proxy for DoH)
+    #local-zone: "_dns.resolver.arpa." static
+    #local-data: "_dns.resolver.arpa. 60 IN SVCB 1 openwrt.lan. alpn=h2 dohpath=/dns-query{?dns}"
 
-    # LAN
-    local-zone: "lan." static
-    local-data: "openwrt.lan. IN A 192.168.1.1"   # Itself in local domain
-    local-data: "padavan.lan. IN A 192.168.2.1"   # Padavan router
+    # LAN (you can add local domain names for addresses here)
+    #local-zone: "lan." static
+    #local-data: "openwrt.lan. IN A 192.168.1.1"   # Itself in local domain
+    #local-data: "padavan.lan. IN A 192.168.2.1"   # Padavan router
 
 forward-zone:
     name: "."
