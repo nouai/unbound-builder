@@ -105,10 +105,16 @@ chmod 777 output
     6.A. If built with Docker
     ```
     scp -O output/unbound-1.26.2-aarch64-static root@192.168.1.1:/tmp/unbound-doh
+    
+    # Optional: copy doqclient to test 0-RTT
+    scp -O output/doqclient-1.26.2-aarch64-static root@192.168.1.1:/tmp/doqclient
     ```
     6.B. Otherwise
     ```
     scp -O /workspace/openwrt-build/unbound-1.26.2-aarch64-static root@192.168.1.1:/tmp/unbound-doh
+    
+    # Optional: copy doqclient to test 0-RTT
+    scp -O /workspace/openwrt-build/doqclient-1.26.2-aarch64-static root@192.168.1.1:/tmp/doqclient
     ```
 7. SSH to the target device
 ```
@@ -119,6 +125,10 @@ ssh root@192.168.1.1
 cd /tmp
 chown root:root unbound-doh
 chmod +x unbound-doh
+
+# Optional
+chown root:root doqclient
+chmod +x doqclient
 ```
 9. Update Unbound directory in unbound.conf
 ```
@@ -135,4 +145,21 @@ server:
 kill $(pgrep -f unbound-doh)
 mv /tmp/unbound-doh /usr/sbin/unbound
 /etc/init.d/unbound start
+```
+12. (Optional) Test 0-RTT with doqclient
+```
+rm /tmp/doq-transport.bin /tmp/doq-session.bin
+./doqclient -v -s 127.0.0.1 -x /tmp/doq-transport.bin -y /tmp/doq-session.bin example.com A IN 2>&1 | tee /tmp/doq-first.log
+./doqclient -v -s 127.0.0.1 -x /tmp/doq-transport.bin -y /tmp/doq-session.bin example.com A IN 2>&1 | tee /tmp/doq-second.log
+less /tmp/doq-second.log | grep early
+```
+Expected:
+```
+libngtcp2: I00000071 0xcb2e189dd4bb18e4435c80cfdfe29d30 con discarding early key
+[1797272597] doqclient[11901:0] notice: early data was accepted by the server
+```
+13. (Optional) Cleanup
+```
+rm /tmp/doq-transport.bin /tmp/doq-session.bin
+rm /tmp/doqclient
 ```
