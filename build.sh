@@ -761,6 +761,23 @@ cp unbound "$FINAL"
 mkdir -p /output
 cp "$FINAL" "/output/unbound-$UNBOUND_VERSION-aarch64-static"
 
+###############################################################################
+# Build DoQ client
+###############################################################################
+
+FINAL_DOQCLIENT="$BUILD/doqclient-$UNBOUND_VERSION-aarch64-static"
+
+make clean
+
+make -j"$(nproc)" staticexe="--static" doqclient
+cp doqclient "$FINAL_DOQCLIENT"
+
+cp "$FINAL_DOQCLIENT" "/output/doqclient-$UNBOUND_VERSION-aarch64-static"
+
+###############################################################################
+# Cleanup Unbound build files
+###############################################################################
+
 cd ..
 rm -rf "unbound-$UNBOUND_VERSION"
 
