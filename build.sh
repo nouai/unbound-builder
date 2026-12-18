@@ -75,6 +75,7 @@ NGHTTP3_VERSION="1.19.0"
 NGTCP2_VERSION="1.15.0"
 EXPAT_VERSION="2.8.4"
 UNBOUND_VERSION="1.26.2"
+CURL_VERSION="8.24.0"
 
 ###############################################################################
 # Prepare build directory
@@ -489,6 +490,130 @@ echo "ngtcp2 OpenSSL:"
 pkg-config --libs libngtcp2_crypto_ossl
 
 ###############################################################################
+# curl with HTTP/2 and HTTP/3
+###############################################################################
+
+echo
+echo "============================================================"
+echo " curl $CURL_VERSION"
+echo "============================================================"
+
+cd "$BUILD"
+
+if [ ! -f "curl-$CURL_VERSION.tar.xz" ]; then
+    wget \
+        "https://curl.se/download/curl-$CURL_VERSION.tar.xz"
+fi
+
+rm -rf "curl-$CURL_VERSION"
+
+tar xf "curl-$CURL_VERSION.tar.xz"
+
+cd "curl-$CURL_VERSION"
+
+###############################################################################
+# Verify target dependencies
+###############################################################################
+
+test -f "$OPENSSL_PREFIX/include/openssl/ssl.h"
+test -f "$OPENSSL_PREFIX/include/nghttp2/nghttp2.h"
+test -f "$OPENSSL_PREFIX/include/nghttp3/nghttp3.h"
+test -f "$OPENSSL_PREFIX/include/ngtcp2/ngtcp2.h"
+
+test -f "$OPENSSL_PREFIX/lib/libssl.a"
+test -f "$OPENSSL_PREFIX/lib/libcrypto.a"
+test -f "$OPENSSL_PREFIX/lib/libnghttp2.a"
+test -f "$OPENSSL_PREFIX/lib/libnghttp3.a"
+test -f "$OPENSSL_PREFIX/lib/libngtcp2.a"
+test -f "$OPENSSL_PREFIX/lib/libngtcp2_crypto_ossl.a"
+
+###############################################################################
+# Configure
+###############################################################################
+
+./configure \
+    --host=aarch64-openwrt-linux-musl \
+    --prefix="$OPENSSL_PREFIX" \
+    --with-openssl="$OPENSSL_PREFIX" \
+    --with-nghttp2="$OPENSSL_PREFIX" \
+    --with-nghttp3="$OPENSSL_PREFIX" \
+    --with-ngtcp2="$OPENSSL_PREFIX" \
+    --with-ca-bundle=/etc/ssl/certs/ca-certificates.crt \
+    --disable-shared \
+    --enable-static \
+    --disable-ldap \
+    --disable-ldaps \
+    --disable-manual \
+    --without-libpsl \
+    --without-brotli \
+    --without-zstd \
+    --without-libidn2 \
+    CC="$CC" \
+    CXX="$CXX" \
+    AR="$AR" \
+    RANLIB="$RANLIB" \
+    CFLAGS="-O2 -I$OPENSSL_PREFIX/include" \
+    CXXFLAGS="-O2 -I$OPENSSL_PREFIX/include" \
+    LDFLAGS="-static-libgcc -L$OPENSSL_PREFIX/lib"
+
+###############################################################################
+# Verify HTTP/2 and HTTP/3 configuration
+###############################################################################
+
+echo
+echo "============================================================"
+echo " curl configuration"
+echo "============================================================"
+
+grep -E 'HTTP2|HTTP3|NGTCP2|NGHTTP3|NGHTTP2|OPENSSL' \
+    lib/curl_config.h
+
+###############################################################################
+# Build
+###############################################################################
+
+make -j"$(nproc)" staticexe="--static"
+
+make install
+
+FINAL_CURL="$BUILD/curl-aarch64"
+
+cp "$OPENSSL_PREFIX/bin/curl" "$FINAL_CURL"
+
+mkdir -p /output
+
+cp "$FINAL_CURL" /output/
+
+###############################################################################
+# Verify target binary
+###############################################################################
+
+echo
+echo "============================================================"
+echo " curl binary verification"
+echo "============================================================"
+
+CURL_BINARY="$OPENSSL_PREFIX/bin/curl"
+
+test -f "$CURL_BINARY"
+
+echo
+echo "ELF architecture:"
+
+readelf -h "$CURL_BINARY" | grep -E 'Class:|Machine:'
+
+echo
+echo "============================================================"
+echo " curl build complete"
+echo "============================================================"
+
+ls -lh "$CURL_BINARY"
+
+cd "$BUILD"
+
+rm -rf "curl-$CURL_VERSION"
+
+###############################################################################
 # Unbound 1.25.2
 ###############################################################################
 
@@ -772,6 +897,7 @@ make clean
 make -j"$(nproc)" staticexe="--static" doqclient
 cp doqclient "$FINAL_DOQCLIENT"
 
+mkdir -p /output
 cp "$FINAL_DOQCLIENT" "/output/doqclient-$UNBOUND_VERSION-aarch64-static"
 
 ###############################################################################
