@@ -27,7 +27,8 @@ Docker container for building Unbound with HTTP/2 and QUIC support for the Comfa
 
 **Result**
 
-* Fully statically linked Unbound executable
+* Dynamically linked Unbound executable
+* Shared dependencies: OpenSSL, nghttp2, nghttp3, ngtcp2 and expat
 * HTTP/2 support
 * DNS-over-QUIC support
 * OpenSSL 3.5 provides the QUIC TLS API used by ngtcp2.
@@ -57,16 +58,18 @@ OPENWRT_RELEASE="OpenWrt 25.12.6 r33311-981c978eff"
 LIB          VERSION
 libexpat     2.8.4
 libnghttp2   1.70.0
+libnghttp3   1.11.0
 libngtcp2    1.15.0
 libopenssl3  3.5.9
 libunbound   1.26.2
 ```
-If the versions differ, replace them in _build.sh_ file as follows (_NGHTTP3_VERSION_ compiled statically, skip it):
+If the versions differ, replace them in _build.sh_ file as follows:
 ```
 SDK_VERSION="25.12.6"
 
 OPENSSL_VERSION="3.5.9"
 NGHTTP2_VERSION="1.70.0"
+NGHTTP3_VERSION="1.11.0"
 NGTCP2_VERSION="1.15.0"
 EXPAT_VERSION="2.8.4"
 UNBOUND_VERSION="1.26.2"
@@ -100,21 +103,21 @@ chmod 777 output
     ./build.sh
     ```
 
-6. Copy `unbound-1.26.2-aarch64-static` to the target device (Comfast CF-RW632AX)
+6. Copy `unbound-1.26.2-aarch64` to the target device (Comfast CF-RW632AX)
 
     6.A. If built with Docker
     ```
-    scp -O output/unbound-1.26.2-aarch64-static root@192.168.1.1:/tmp/unbound-doh
+    scp -O output/unbound-1.26.2-aarch64 root@192.168.1.1:/tmp/unbound-doh
     
     # Optional: copy doqclient to test 0-RTT
-    scp -O output/doqclient-1.26.2-aarch64-static root@192.168.1.1:/tmp/doqclient
+    scp -O output/doqclient-1.26.2-aarch64 root@192.168.1.1:/tmp/doqclient
     ```
     6.B. Otherwise
     ```
-    scp -O /workspace/openwrt-build/unbound-1.26.2-aarch64-static root@192.168.1.1:/tmp/unbound-doh
+    scp -O /workspace/openwrt-build/unbound-1.26.2-aarch64 root@192.168.1.1:/tmp/unbound-doh
     
     # Optional: copy doqclient to test 0-RTT
-    scp -O /workspace/openwrt-build/doqclient-1.26.2-aarch64-static root@192.168.1.1:/tmp/doqclient
+    scp -O /workspace/openwrt-build/doqclient-1.26.2-aarch64 root@192.168.1.1:/tmp/doqclient
     ```
 7. SSH to the target device
 ```
@@ -162,6 +165,8 @@ server:
     tls-cert-bundle: "/etc/ssl/certs/ca-certificates.crt"
 
     # Private key and certificate (shared by DoQ, DoT, and DoH)
+    # The TLS certificate must include IPs from interface field values
+    # as an IP Subject Alternative Name (SAN).
     tls-service-key: "/etc/uhttpd.key"
     tls-service-pem: "/etc/uhttpd.crt"
 
@@ -284,8 +289,8 @@ mv /tmp/unbound-doh /usr/sbin/unbound
 13. (Optional) Test 0-RTT with doqclient
 ```
 rm /tmp/doq-transport.bin /tmp/doq-session.bin
-./doqclient -v -s 127.0.0.1 -x /tmp/doq-transport.bin -y /tmp/doq-session.bin example.com A IN 2>&1 | tee /tmp/doq-first.log
-./doqclient -v -s 127.0.0.1 -x /tmp/doq-transport.bin -y /tmp/doq-session.bin example.com A IN 2>&1 | tee /tmp/doq-second.log
+/tmp/doqclient -v -s 127.0.0.1 -x /tmp/doq-transport.bin -y /tmp/doq-session.bin example.com A IN 2>&1 | tee /tmp/doq-first.log
+/tmp/doqclient -v -s 127.0.0.1 -x /tmp/doq-transport.bin -y /tmp/doq-session.bin example.com A IN 2>&1 | tee /tmp/doq-second.log
 less /tmp/doq-second.log | grep early
 ```
 Expected:

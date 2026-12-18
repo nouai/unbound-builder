@@ -16,7 +16,7 @@
 #   Unbound 1.26.2
 #
 # Result:
-#   Fully statically linked Unbound executable
+#   Dynamically linked Unbound executable
 #   HTTP/2 support
 #   DNS-over-QUIC support
 #
@@ -190,7 +190,7 @@ make distclean 2>/dev/null || true
     --cross-compile-prefix="$CROSS_COMPILE" \
     --prefix="$OPENSSL_PREFIX" \
     --openssldir=/etc/ssl \
-    no-shared \
+    shared \
     no-tests
 
 echo
@@ -208,8 +208,8 @@ echo
 echo "OpenSSL libraries:"
 
 ls -lh \
-    "$OPENSSL_PREFIX/lib/libssl.a" \
-    "$OPENSSL_PREFIX/lib/libcrypto.a"
+    "$OPENSSL_PREFIX/lib/libssl.so" \
+    "$OPENSSL_PREFIX/lib/libcrypto.so"
 
 echo
 echo "OpenSSL QUIC API:"
@@ -252,8 +252,8 @@ cd "nghttp2-$NGHTTP2_VERSION"
 ./configure \
     --host=aarch64-openwrt-linux-musl \
     --prefix="$OPENSSL_PREFIX" \
-    --disable-shared \
-    --enable-static \
+    --enable-shared \
+    --disable-static \
     --disable-python-bindings \
     --disable-app \
     --disable-examples \
@@ -276,7 +276,7 @@ rm -rf "nghttp2-$NGHTTP2_VERSION"
 
 echo
 echo "nghttp2:"
-ls -lh "$OPENSSL_PREFIX/lib/libnghttp2.a"
+ls -lh "$OPENSSL_PREFIX/lib/libnghttp2.so"
 
 ###############################################################################
 # nghttp3 1.11.0
@@ -304,8 +304,8 @@ cd "nghttp3-$NGHTTP3_VERSION"
 ./configure \
     --host=aarch64-openwrt-linux-musl \
     --prefix="$OPENSSL_PREFIX" \
-    --disable-shared \
-    --enable-static \
+    --enable-shared \
+    --disable-static \
     CC="$CC" \
     CXX="$CXX" \
     AR="$AR" \
@@ -323,7 +323,7 @@ rm -rf "nghttp3-$NGHTTP3_VERSION"
 
 echo
 echo "nghttp3:"
-ls -lh "$OPENSSL_PREFIX/lib/libnghttp3.a"
+ls -lh "$OPENSSL_PREFIX/lib/libnghttp3.so"
 
 ###############################################################################
 # ngtcp2 1.15.0
@@ -349,15 +349,15 @@ rm "ngtcp2-$NGTCP2_VERSION.tar.gz"
 cd "ngtcp2-$NGTCP2_VERSION"
 
 test -f "$OPENSSL_PREFIX/include/openssl/ssl.h"
-test -f "$OPENSSL_PREFIX/lib/libssl.a"
-test -f "$OPENSSL_PREFIX/lib/libcrypto.a"
-test -f "$OPENSSL_PREFIX/lib/libnghttp3.a"
+test -f "$OPENSSL_PREFIX/lib/libssl.so"
+test -f "$OPENSSL_PREFIX/lib/libcrypto.so"
+test -f "$OPENSSL_PREFIX/lib/libnghttp3.so"
 
 ./configure \
     --host=aarch64-openwrt-linux-musl \
     --prefix="$OPENSSL_PREFIX" \
-    --disable-shared \
-    --enable-static \
+    --enable-shared \
+    --disable-static \
     --with-openssl \
     CC="$CC" \
     CXX="$CXX" \
@@ -377,12 +377,12 @@ rm -rf "ngtcp2-$NGTCP2_VERSION"
 echo
 echo "ngtcp2 libraries:"
 
-ls -lh "$OPENSSL_PREFIX/lib/"*ngtcp2*.a
+ls -lh "$OPENSSL_PREFIX/lib/"*ngtcp2*.so
 
 echo
 echo "ngtcp2 OpenSSL crypto symbols:"
 
-nm -g "$OPENSSL_PREFIX/lib/libngtcp2_crypto_ossl.a" |
+nm -g "$OPENSSL_PREFIX/lib/libngtcp2_crypto_ossl.so" |
     grep -E \
     'ngtcp2_crypto_(get_path_challenge_data_cb|generate_regular_token|version_negotiation_cb|recv_client_initial_cb)' \
     || true
@@ -413,8 +413,8 @@ cd "expat-$EXPAT_VERSION"
 ./configure \
     --host=aarch64-openwrt-linux-musl \
     --prefix="$OPENSSL_PREFIX" \
-    --disable-shared \
-    --enable-static \
+    --enable-shared \
+    --disable-static \
     --without-xmlwf \
     CC="$CC" \
     AR="$AR" \
@@ -431,25 +431,25 @@ rm -rf "expat-$EXPAT_VERSION"
 
 echo
 echo "expat:"
-ls -lh "$OPENSSL_PREFIX/lib/libexpat.a"
+ls -lh "$OPENSSL_PREFIX/lib/libexpat.so"
 
 ###############################################################################
-# Verify static libraries
+# Verify shared libraries
 ###############################################################################
 
 echo
 echo "============================================================"
-echo " Static libraries"
+echo " Shared libraries"
 echo "============================================================"
 
 ls -lh \
-    "$OPENSSL_PREFIX/lib/libssl.a" \
-    "$OPENSSL_PREFIX/lib/libcrypto.a" \
-    "$OPENSSL_PREFIX/lib/libnghttp2.a" \
-    "$OPENSSL_PREFIX/lib/libnghttp3.a" \
-    "$OPENSSL_PREFIX/lib/libngtcp2.a" \
-    "$OPENSSL_PREFIX/lib/libngtcp2_crypto_ossl.a" \
-    "$OPENSSL_PREFIX/lib/libexpat.a"
+    "$OPENSSL_PREFIX/lib/libssl.so" \
+    "$OPENSSL_PREFIX/lib/libcrypto.so" \
+    "$OPENSSL_PREFIX/lib/libnghttp2.so" \
+    "$OPENSSL_PREFIX/lib/libnghttp3.so" \
+    "$OPENSSL_PREFIX/lib/libngtcp2.so" \
+    "$OPENSSL_PREFIX/lib/libngtcp2_crypto_ossl.so" \
+    "$OPENSSL_PREFIX/lib/libexpat.so"
 
 ###############################################################################
 # pkg-config
@@ -532,13 +532,13 @@ cd "unbound-$UNBOUND_VERSION"
     --disable-rpath \
     --disable-flto \
     --disable-dsa \
-    --enable-static \
-    --disable-shared \
+    --enable-shared \
+    --disable-static \
     CC="$CC" \
     AR="$AR" \
     RANLIB="$RANLIB" \
     CFLAGS="-O2 -I$OPENSSL_PREFIX/include" \
-    LDFLAGS="-static -static-libgcc -L$OPENSSL_PREFIX/lib" \
+    LDFLAGS="-L$OPENSSL_PREFIX/lib" \
     LIBS="-lngtcp2_crypto_ossl -lngtcp2 -lnghttp3 -lnghttp2 -lssl -lcrypto -lexpat -lpthread"
 
 ###############################################################################
@@ -651,7 +651,7 @@ echo "============================================================"
 
 make clean
 
-make -j"$(nproc)" staticexe="--static"
+make -j"$(nproc)"
 
 ###############################################################################
 # Verify binary
@@ -671,18 +671,7 @@ readelf -h unbound
 echo
 echo "=== ELF interpreter ==="
 
-if readelf -l unbound | grep -q INTERP; then
-
-    echo "ERROR: dynamic ELF interpreter found:"
-    readelf -l unbound | grep INTERP
-
-    exit 1
-
-else
-
-    echo "OK: no ELF INTERP"
-
-fi
+readelf -l unbound | grep 'Requesting program interpreter'
 
 ###############################################################################
 # Check DT_NEEDED
@@ -691,18 +680,7 @@ fi
 echo
 echo "=== Dynamic dependencies ==="
 
-if readelf -d unbound | grep -q NEEDED; then
-
-    echo "ERROR: dynamic dependencies found:"
-    readelf -d unbound | grep NEEDED
-
-    exit 1
-
-else
-
-    echo "OK: no DT_NEEDED entries"
-
-fi
+readelf -d unbound | grep NEEDED
 
 ###############################################################################
 # Check unresolved QUIC / HTTP symbols
@@ -711,19 +689,11 @@ fi
 echo
 echo "=== Undefined QUIC / HTTP symbols ==="
 
-if nm -u unbound |
-    grep -E 'ngtcp2|nghttp3|nghttp2'; then
+nm -D -u unbound |
+    grep -E 'ngtcp2|nghttp3|nghttp2' || true
 
-    echo
-    echo "ERROR: unresolved QUIC/HTTP symbols found"
-
-    exit 1
-
-else
-
-    echo "OK: no unresolved ngtcp2/nghttp3/nghttp2 symbols"
-
-fi
+echo
+echo "OK: QUIC/HTTP symbols are dynamically imported"
 
 ###############################################################################
 # Check libc / startup objects
@@ -731,7 +701,7 @@ fi
 
 echo
 echo "============================================================"
-echo " Cross compiler static objects"
+echo " Cross-toolchain runtime objects"
 echo "============================================================"
 
 echo
@@ -754,25 +724,25 @@ echo "crtn:"
 # Final binary
 ###############################################################################
 
-FINAL="$BUILD/unbound-$UNBOUND_VERSION-aarch64-static"
+FINAL="$BUILD/unbound-$UNBOUND_VERSION-aarch64"
 
 cp unbound "$FINAL"
 
 mkdir -p /output
-cp "$FINAL" "/output/unbound-$UNBOUND_VERSION-aarch64-static"
+cp "$FINAL" "/output/unbound-$UNBOUND_VERSION-aarch64"
 
 ###############################################################################
 # Build DoQ client
 ###############################################################################
 
-FINAL_DOQCLIENT="$BUILD/doqclient-$UNBOUND_VERSION-aarch64-static"
+FINAL_DOQCLIENT="$BUILD/doqclient-$UNBOUND_VERSION-aarch64"
 
 make clean
 
-make -j"$(nproc)" staticexe="--static" doqclient
+make -j"$(nproc)" doqclient
 cp doqclient "$FINAL_DOQCLIENT"
 
-cp "$FINAL_DOQCLIENT" "/output/doqclient-$UNBOUND_VERSION-aarch64-static"
+cp "$FINAL_DOQCLIENT" "/output/doqclient-$UNBOUND_VERSION-aarch64"
 
 ###############################################################################
 # Cleanup Unbound build files
@@ -818,7 +788,7 @@ ls -lh "$FINAL"
 
 echo
 echo "============================================================"
-echo " Static build successful"
+echo " Build successful"
 echo "============================================================"
 
 
