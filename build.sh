@@ -725,20 +725,38 @@ echo "crtn:"
 ###############################################################################
 
 FINAL_DIR="/output/$UNBOUND_VERSION-aarch64"
-FINAL="$FINAL_DIR/unbound"
+USR_SBIN_DIR="$FINAL_DIR/usr/sbin"
+USR_LIB_DIR="$FINAL_DIR/usr/lib"
+FINAL="$USR_SBIN_DIR/unbound"
 
-mkdir -p "$FINAL_DIR"
+mkdir -p "$USR_SBIN_DIR"
+mkdir -p "$USR_LIB_DIR"
 
-cp unbound "$FINAL_DIR"
-cp unbound-checkconf "$FINAL_DIR"
-cp unbound-control "$FINAL_DIR"
-cp unbound-host "$FINAL_DIR"
-cp unbound-anchor "$FINAL_DIR"
-cp unbound-control-setup "$FINAL_DIR"
-cp .libs/libunbound.so* "$FINAL_DIR"
-cp doqclient "$FINAL_DIR"
-cp "$OPENSSL_PREFIX"/lib/libngtcp2.so* "$FINAL_DIR"
-cp "$OPENSSL_PREFIX"/lib/libngtcp2_crypto_ossl.so* "$FINAL_DIR"
+# Unbound binaries and libraries
+cp unbound "$USR_SBIN_DIR"
+cp unbound-checkconf "$USR_SBIN_DIR"
+cp unbound-control "$USR_SBIN_DIR"
+cp unbound-host "$USR_SBIN_DIR"
+cp unbound-anchor "$USR_SBIN_DIR"
+cp unbound-control-setup "$USR_SBIN_DIR"
+# preserve SONAME symlinks with -a
+cp -a .libs/libunbound.so* "$USR_LIB_DIR"
+
+# DoQ client
+cp doqclient "$USR_SBIN_DIR"
+
+# Runtime shared libraries
+cp -a "$OPENSSL_PREFIX"/lib/libssl.so* "$USR_LIB_DIR"
+cp -a "$OPENSSL_PREFIX"/lib/libcrypto.so* "$USR_LIB_DIR"
+cp -a "$OPENSSL_PREFIX"/lib/libexpat.so* "$USR_LIB_DIR"
+cp -a "$OPENSSL_PREFIX"/lib/libnghttp2.so* "$USR_LIB_DIR"
+cp -a "$OPENSSL_PREFIX"/lib/libnghttp3.so* "$USR_LIB_DIR"
+cp -a "$OPENSSL_PREFIX"/lib/libngtcp2.so* "$USR_LIB_DIR"
+cp -a "$OPENSSL_PREFIX"/lib/libngtcp2_crypto_ossl.so* "$USR_LIB_DIR"
+
+echo "=== libunbound dependencies ==="
+
+readelf -d "$USR_LIB_DIR"/libunbound.so.* | grep NEEDED
 
 ###############################################################################
 # Cleanup Unbound build files
