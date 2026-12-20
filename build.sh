@@ -8,12 +8,12 @@
 #   AArch64 / musl
 #
 # Components:
-#   OpenSSL 3.5.9
+#   OpenSSL 3.5.10
 #   nghttp2 1.70.0
 #   nghttp3 1.19.0
 #   ngtcp2 1.15.0
 #   expat 2.8.4
-#   Unbound 1.26.2
+#   Unbound 1.26.3
 #
 # Result:
 #   Dynamically linked Unbound executable
@@ -74,7 +74,7 @@ NGHTTP2_VERSION="1.70.0"
 NGHTTP3_VERSION="1.19.0"
 NGTCP2_VERSION="1.15.0"
 EXPAT_VERSION="2.8.4"
-UNBOUND_VERSION="1.26.2"
+UNBOUND_VERSION="1.26.3"
 
 ###############################################################################
 # Prepare build directory
@@ -651,7 +651,7 @@ echo "============================================================"
 
 make clean
 
-make -j"$(nproc)"
+make -j"$(nproc)" alltargets doqclient
 
 ###############################################################################
 # Verify binary
@@ -724,25 +724,19 @@ echo "crtn:"
 # Final binary
 ###############################################################################
 
-FINAL="$BUILD/unbound-$UNBOUND_VERSION-aarch64"
+FINAL_DIR="/output/$UNBOUND_VERSION-aarch64"
+FINAL="$FINAL_DIR/unbound"
 
-cp unbound "$FINAL"
+mkdir -p "$FINAL_DIR"
 
-mkdir -p /output
-cp "$FINAL" "/output/unbound-$UNBOUND_VERSION-aarch64"
-
-###############################################################################
-# Build DoQ client
-###############################################################################
-
-FINAL_DOQCLIENT="$BUILD/doqclient-$UNBOUND_VERSION-aarch64"
-
-make clean
-
-make -j"$(nproc)" doqclient
-cp doqclient "$FINAL_DOQCLIENT"
-
-cp "$FINAL_DOQCLIENT" "/output/doqclient-$UNBOUND_VERSION-aarch64"
+cp unbound "$FINAL_DIR"
+cp unbound-checkconf "$FINAL_DIR"
+cp unbound-control "$FINAL_DIR"
+cp unbound-host "$FINAL_DIR"
+cp unbound-anchor "$FINAL_DIR"
+cp unbound-control-setup "$FINAL_DIR"
+cp .libs/libunbound.so* "$FINAL_DIR"
+cp doqclient "$FINAL_DIR"
 
 ###############################################################################
 # Cleanup Unbound build files
