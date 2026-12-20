@@ -11,7 +11,7 @@
 #   OpenSSL 3.5.10
 #   nghttp2 1.70.0
 #   nghttp3 1.19.0
-#   ngtcp2 1.15.0
+#   ngtcp2 1.26.0
 #   expat 2.8.4
 #   Unbound 1.26.3
 #
@@ -72,7 +72,7 @@ export PATH="$TOOLCHAIN/bin:$PATH"
 OPENSSL_VERSION="3.5.9"
 NGHTTP2_VERSION="1.70.0"
 NGHTTP3_VERSION="1.19.0"
-NGTCP2_VERSION="1.15.0"
+NGTCP2_VERSION="1.26.0"
 EXPAT_VERSION="2.8.4"
 UNBOUND_VERSION="1.26.3"
 
@@ -737,6 +737,8 @@ cp unbound-anchor "$FINAL_DIR"
 cp unbound-control-setup "$FINAL_DIR"
 cp .libs/libunbound.so* "$FINAL_DIR"
 cp doqclient "$FINAL_DIR"
+cp "$OPENSSL_PREFIX"/lib/libngtcp2.so* "$FINAL_DIR"
+cp "$OPENSSL_PREFIX"/lib/libngtcp2_crypto_ossl.so* "$FINAL_DIR"
 
 ###############################################################################
 # Cleanup Unbound build files
