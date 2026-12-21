@@ -161,9 +161,10 @@ server:
     # Path to CA certificates bundle (Required for upstream TLS/QUIC verification)
     tls-cert-bundle: "/etc/ssl/certs/ca-certificates.crt"
 
-    # Private key and certificate (shared by DoQ, DoT, and DoH)
-    tls-service-key: "/etc/uhttpd.key"
-    tls-service-pem: "/etc/uhttpd.crt"
+    # Private key and certificate (shared by DoQ, DoT)
+    # Certificate should contain Subject Alt Names - IP Address listed in interface (127.0.0.1 in this example)
+    tls-service-key: "/etc/unbound/unbound.key"
+    tls-service-pem: "/etc/unbound/unbound.crt"
 
     # Disable RTT bias to load-balance randomly / round-robin across all forwarders
     fast-server-num: 2
